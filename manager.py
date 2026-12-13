@@ -165,7 +165,7 @@ class ChristmasTrackerPlugin(BasePlugin):
         delay = self.frame_delays[self.frame_index] / max(0.25, self.snow_speed)
         if now - self.last_frame_time >= delay:
             steps = max(1, int((now - self.last_frame_time) / delay))
-            self.frame_index = (self.frame_index + steps) % len(self.frames)
+            self.frame_index = (self.frame_index + steps) % len(self.snow_frames)
             self.last_frame_time += steps * delay
 
         scene = self.backgrounds[self.background_name]
