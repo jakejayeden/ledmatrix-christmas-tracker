@@ -1,7 +1,7 @@
 {
   "id": "christmas-tracker",
   "name": "Christmas Tracker",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "Jake",
   "description": "Show a snowy winter landscape with seamless animated snowfall on an LED matrix.",
   "entry_point": "manager.py",
@@ -12,6 +12,12 @@
   "config_schema": "config_schema.json",
   "compatible_versions": [">=2.0.0"],
   "versions": [
+    {
+      "version": "1.5.0",
+      "released": "2026-12-13",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Use direct background changes at GMT schedule boundaries instead of crossfades."
+    },
     {
       "version": "1.4.0",
       "released": "2026-12-13",

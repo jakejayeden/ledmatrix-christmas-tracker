@@ -35,8 +35,6 @@ class ChristmasTrackerPlugin(BasePlugin):
         self.frame_index = 0
         self.last_frame_time = time.monotonic()
         self.background_name = ""
-        self.previous_background_name = ""
-        self.fade_progress = 1.0
         self.panel_size = (int(display_manager.width), int(display_manager.height))
         self.countdown_overlay = Image.new("RGBA", self.panel_size, (0, 0, 0, 0))
         self.countdown_days = 0
@@ -118,36 +116,25 @@ class ChristmasTrackerPlugin(BasePlugin):
         return canvas.convert("RGB")
 
     @staticmethod
-    def _background_transition_for_gmt(now_utc: datetime) -> tuple[str, str, float]:
-        """Return (old scene, new scene, blend fraction) for the current GMT time."""
-        second_of_day = (
-            now_utc.hour * 3600 + now_utc.minute * 60 + now_utc.second
-            + now_utc.microsecond / 1_000_000
-        )
-        # Start times, previous scene, incoming scene. Each transition lasts 20 minutes.
-        transitions = (
-            (0, "nighttime", "midnight"),
-            (3600, "midnight", "nighttime"),
-            (27000, "nighttime", "sunrise"),
-            (32400, "sunrise", "daytime"),
-            (55800, "daytime", "sunset"),
-            (61200, "sunset", "nighttime"),
-        )
-        start, previous, incoming = transitions[0]
-        for transition in transitions:
-            if second_of_day < transition[0]:
-                break
-            start, previous, incoming = transition
-
-        progress = min(1.0, max(0.0, (second_of_day - start) / (20 * 60)))
-        if progress >= 1.0:
-            return incoming, incoming, 1.0
-        return previous, incoming, progress
+    def _background_for_gmt(now_utc: datetime) -> str:
+        """Choose the background for the current GMT time slot."""
+        minute = now_utc.hour * 60 + now_utc.minute
+        if minute < 60:
+            return "midnight"
+        if minute < 450:
+            return "nighttime"
+        if minute < 540:
+            return "sunrise"
+        if minute < 930:
+            return "daytime"
+        if minute < 1020:
+            return "sunset"
+        return "nighttime"
 
     def _refresh_time_display(self, now_utc: datetime = None, force: bool = False) -> None:
         """Read GMT time/date on each render, without accumulating timer drift."""
         now_utc = now_utc or datetime.now(timezone.utc)
-        previous, background_name, progress = self._background_transition_for_gmt(now_utc)
+        background_name = self._background_for_gmt(now_utc)
         today_gmt = now_utc.date()
         if today_gmt >= self.CHRISTMAS_DATE_GMT:
             self.countdown_days = 0
@@ -156,13 +143,10 @@ class ChristmasTrackerPlugin(BasePlugin):
             self.countdown_days = (self.CHRISTMAS_DATE_GMT - today_gmt).days
             unit = "DAY" if self.countdown_days == 1 else "DAYS"
             label = f"{self.countdown_days} {unit} TILL CHRISTMAS"
-        self.previous_background_name = previous
-        self.background_name = background_name
-        self.fade_progress = progress
         if force or label != self.countdown_label:
-            self.background_name = background_name
             self.countdown_label = label
             self.countdown_overlay = self._make_countdown_overlay(label)
+        self.background_name = background_name
 
     def update(self) -> None:
         """Assets are local; there is no network update."""
@@ -184,12 +168,7 @@ class ChristmasTrackerPlugin(BasePlugin):
             self.frame_index = (self.frame_index + steps) % len(self.frames)
             self.last_frame_time += steps * delay
 
-        old_background = self.backgrounds[self.previous_background_name]
-        new_background = self.backgrounds[self.background_name]
-        if self.previous_background_name == self.background_name or self.fade_progress >= 1.0:
-            scene = new_background
-        else:
-            scene = Image.blend(old_background, new_background, self.fade_progress)
+        scene = self.backgrounds[self.background_name]
         scene = Image.alpha_composite(scene, self.snow_frames[self.frame_index])
         scene = Image.alpha_composite(scene, self.countdown_overlay)
         self.display_manager.image.paste(scene.convert("RGB"), (0, 0))
@@ -214,8 +193,6 @@ class ChristmasTrackerPlugin(BasePlugin):
             "frame_index": self.frame_index,
             "snow_speed": self.snow_speed,
             "background": self.background_name,
-            "transition_from": self.previous_background_name,
-            "fade_progress": self.fade_progress,
             "countdown_days": self.countdown_days,
             "countdown_label": self.countdown_label,
         })
