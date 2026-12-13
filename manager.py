@@ -113,7 +113,8 @@ class ChristmasTrackerPlugin(BasePlugin):
         # A one-pixel shadow keeps the lettering readable without a backing box.
         draw.text((text_x + 1, text_y + 1), label, font=font, fill=(0, 0, 0, 220))
         draw.text((text_x, text_y), label, font=font, fill=(255, 249, 229, 255))
-        return canvas.convert("RGB")
+        # Keep alpha so this overlay can be composited over the RGBA scene.
+        return canvas
 
     @staticmethod
     def _background_for_gmt(now_utc: datetime) -> str:

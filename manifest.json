@@ -1,7 +1,7 @@
 {
   "id": "christmas-tracker",
   "name": "Christmas Tracker",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "author": "Jake",
   "description": "Show a snowy winter landscape with seamless animated snowfall on an LED matrix.",
   "entry_point": "manager.py",
@@ -12,6 +12,12 @@
   "config_schema": "config_schema.json",
   "compatible_versions": [">=2.0.0"],
   "versions": [
+    {
+      "version": "1.5.2",
+      "released": "2026-12-13",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Keep the countdown overlay in RGBA mode so it composites correctly over the scene."
+    },
     {
       "version": "1.5.1",
       "released": "2026-12-13",
