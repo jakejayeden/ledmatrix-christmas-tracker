@@ -41,7 +41,7 @@ Install the repository from the LEDMatrix Plugin Manager as a third-party plugin
 ## Settings
 
 - `enabled`: turns the display on; defaults to off.
-- `display_duration`: rotation time in seconds; defaults to 30.
+- `display_duration`: rotation time in seconds; defaults to 15.
 - `snow_speed`: animation speed multiplier from 0.25x to 3x; defaults to 1x.
 
 ## Compatibility

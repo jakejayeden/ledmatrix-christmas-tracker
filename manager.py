@@ -28,7 +28,7 @@ class ChristmasTrackerPlugin(BasePlugin):
     def __init__(self, plugin_id, config, display_manager, cache_manager, plugin_manager):
         super().__init__(plugin_id, config, display_manager, cache_manager, plugin_manager)
         self.snow_speed = float(config.get("snow_speed", 1.0))
-        self.display_duration = float(config.get("display_duration", 30))
+        self.display_duration = float(config.get("display_duration", 15))
         self.panel_size = (int(display_manager.width), int(display_manager.height))
         self.frames_by_background: Dict[str, List[Image.Image]] = {}
         self.display_frames_by_background: Dict[str, List[Image.Image]] = {}

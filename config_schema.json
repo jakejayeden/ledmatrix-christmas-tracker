@@ -12,7 +12,7 @@
       "type": "number",
       "minimum": 1,
       "maximum": 3600,
-      "default": 30,
+      "default": 15,
       "description": "Seconds to show the scene when the display rotates between plugins."
     },
     "snow_speed": {
