@@ -13,7 +13,7 @@ The plugin resizes both assets to the connected matrix dimensions with nearest-n
 
 ## Countdown
 
-The center overlay counts calendar days to **25 December 2026** in GMT (UTC). The plugin reads the current UTC date from the Raspberry Pi's system clock on every render instead of decrementing a timer, so clock corrections are picked up without accumulating drift. Keep the Pi's network time synchronization enabled for an accurate clock; the plugin follows the system clock and does not maintain its own time offset. The countdown shows `0 DAYS TILL CHRISTMAS` on and after 25 December.
+Centered text counts calendar days to **25 December 2026** in GMT (UTC). At **00:00 GMT on 25 December 2026**, it changes to `MERRY CHRISTMAS` and stays that way. The plugin reads the current UTC date from the Raspberry Pi's system clock on every render instead of decrementing a timer, so clock corrections are picked up without accumulating drift. Keep the Pi's network time synchronization enabled for an accurate clock; the plugin follows the system clock and does not maintain its own time offset.
 
 ## Install
 
@@ -25,7 +25,7 @@ Install the repository from the LEDMatrix Plugin Manager as a third-party plugin
 - `display_duration`: rotation time in seconds; defaults to 30.
 - `snow_speed`: animation speed multiplier from 0.25x to 3x; defaults to 1x.
 
-The countdown text is centered over a translucent dark band so it remains legible against the moving background.
+The text sits directly over the animated scene, centered with a subtle one-pixel shadow for contrast.
 
 ## Compatibility
 

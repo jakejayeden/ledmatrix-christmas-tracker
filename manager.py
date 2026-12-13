@@ -93,26 +93,23 @@ class ChristmasTrackerPlugin(BasePlugin):
             text_width = bbox[2] - bbox[0]
 
         text_height = bbox[3] - bbox[1]
-        band_height = min(height, text_height + 6)
-        band_top = (height - band_height) // 2
-        draw.rounded_rectangle(
-            (4, band_top, width - 5, band_top + band_height - 1),
-            radius=3,
-            fill=(2, 10, 25, 205),
-            outline=(135, 194, 235, 150),
-            width=1,
-        )
         text_x = (width - text_width) // 2 - bbox[0]
         text_y = (height - text_height) // 2 - bbox[1]
+        # A one-pixel shadow keeps the lettering readable without a backing box.
+        draw.text((text_x + 1, text_y + 1), label, font=font, fill=(0, 0, 0, 220))
         draw.text((text_x, text_y), label, font=font, fill=(255, 249, 229, 255))
         return canvas.convert("RGB")
 
     def _refresh_countdown(self, force: bool = False) -> None:
         """Read the live GMT date, so clock corrections never accumulate as timer drift."""
         today_gmt = datetime.now(timezone.utc).date()
-        self.countdown_days = max(0, (self.CHRISTMAS_DATE_GMT - today_gmt).days)
-        unit = "DAY" if self.countdown_days == 1 else "DAYS"
-        label = f"{self.countdown_days} {unit} TILL CHRISTMAS"
+        if today_gmt >= self.CHRISTMAS_DATE_GMT:
+            self.countdown_days = 0
+            label = "MERRY CHRISTMAS"
+        else:
+            self.countdown_days = (self.CHRISTMAS_DATE_GMT - today_gmt).days
+            unit = "DAY" if self.countdown_days == 1 else "DAYS"
+            label = f"{self.countdown_days} {unit} TILL CHRISTMAS"
         if force or label != self.countdown_label:
             self.countdown_label = label
             self.display_frames = [self._draw_countdown(frame, label) for frame in self.frames]
