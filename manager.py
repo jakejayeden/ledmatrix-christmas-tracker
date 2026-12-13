@@ -148,6 +148,32 @@ class ChristmasTrackerPlugin(BasePlugin):
             return "sunset"
         return "nighttime"
 
+    @staticmethod
+    def _background_transition_for_gmt(now_utc: datetime) -> tuple[str, str, float]:
+        """Return old scene, incoming scene and progress for a 20-minute fade."""
+        second_of_day = (
+            now_utc.hour * 3600 + now_utc.minute * 60 + now_utc.second
+            + now_utc.microsecond / 1_000_000
+        )
+        transitions = (
+            (0, "nighttime", "midnight"),
+            (3600, "midnight", "nighttime"),
+            (27000, "nighttime", "sunrise"),
+            (32400, "sunrise", "daytime"),
+            (55800, "daytime", "sunset"),
+            (61200, "sunset", "nighttime"),
+        )
+        start, previous, incoming = transitions[0]
+        for transition in transitions:
+            if second_of_day < transition[0]:
+                break
+            start, previous, incoming = transition
+
+        progress = min(1.0, max(0.0, (second_of_day - start) / (20 * 60)))
+        if progress >= 1.0:
+            return incoming, incoming, 1.0
+        return previous, incoming, progress
+
     def _refresh_time_display(self, now_utc: datetime = None, force: bool = False) -> None:
         """Read GMT time/date on each render, without accumulating timer drift."""
         now_utc = now_utc or datetime.now(timezone.utc)
@@ -177,7 +203,11 @@ class ChristmasTrackerPlugin(BasePlugin):
             self.display_manager.update_display()
             return
 
-        self._refresh_time_display()
+        now_utc = datetime.now(timezone.utc)
+        self._refresh_time_display(now_utc)
+        previous_background, incoming_background, fade_progress = (
+            self._background_transition_for_gmt(now_utc)
+        )
         frames = self.display_frames_by_background.get(self.background_name)
         if not frames:
             frames = self.frames_by_background.get(self.background_name, [])
@@ -195,7 +225,22 @@ class ChristmasTrackerPlugin(BasePlugin):
             self.frame_index = (self.frame_index + steps) % len(frames)
             self.last_frame_time += steps * delay
 
-        self.display_manager.image.paste(frames[self.frame_index], (0, 0))
+        previous_frames = self.display_frames_by_background.get(previous_background, [])
+        incoming_frames = self.display_frames_by_background.get(incoming_background, [])
+        if not previous_frames:
+            previous_frames = self.frames_by_background.get(previous_background, [])
+        if not incoming_frames:
+            incoming_frames = self.frames_by_background.get(incoming_background, [])
+
+        if previous_background == incoming_background or fade_progress >= 1.0:
+            frame = incoming_frames[self.frame_index]
+        else:
+            # Blend matching precomposited RGB frames. Snow and text are the same
+            # in both lists, so they stay visually steady above the changing scene.
+            frame = Image.blend(previous_frames[self.frame_index],
+                                incoming_frames[self.frame_index], fade_progress)
+
+        self.display_manager.image.paste(frame, (0, 0))
         self.display_manager.update_display()
 
     def validate_config(self) -> bool:

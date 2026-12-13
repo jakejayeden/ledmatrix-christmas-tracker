@@ -26,7 +26,7 @@ The plugin resizes the backgrounds and snow frames to the connected matrix dimen
 | 15:30-17:00 | Sunset |
 | 17:00-00:00 | Nighttime |
 
-Each interval includes its start and ends just before the next interval. The background changes immediately at each boundary. Snow and countdown text are composited above the selected background. The plugin checks current UTC time every render, so it follows system clock corrections and switches at the scheduled GMT times.
+Each interval includes its start and ends just before the next interval. At each boundary, the incoming scene crossfades over the previous scene for 20 minutes. The renderer blends corresponding precomposited RGB frames, keeping the snow and countdown text visually steady. It checks current UTC time every render, so the fade follows system clock corrections and the GMT schedule.
 
 ## Countdown
 
