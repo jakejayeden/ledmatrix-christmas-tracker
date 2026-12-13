@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Christmas Tracker Settings",
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Enable the snowy Christmas landscape display."
+    },
+    "display_duration": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3600,
+      "default": 30,
+      "description": "Seconds to show the scene when the display rotates between plugins."
+    },
+    "snow_speed": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 3,
+      "default": 1,
+      "description": "Snow animation speed multiplier.",
+      "x-advanced": true
+    }
+  },
+  "required": ["enabled"]
+}

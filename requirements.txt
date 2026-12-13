@@ -1,0 +1,1 @@
+# Pillow is provided by the LEDMatrix runtime.
