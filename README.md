@@ -15,7 +15,7 @@ Place these files in `assets/`:
 - `shooting_stars_256x32.gif` - transparent animation containing four directional shooting-star passes
 - `distant_bird_flocks_256x32.gif` - transparent animation containing four distant flock passes with different flight angles and formations, restricted to the top half of the panel
 
-The plugin resizes the backgrounds and animation frames to the connected matrix dimensions with nearest-neighbour scaling. It randomly chooses a shooting-star direction and a bird-flock flight pattern. Birds are composited over the shooting stars and background, while snow is drawn in front of both.
+The plugin resizes the backgrounds and animation frames to the connected matrix dimensions with nearest-neighbour scaling. Shooting stars appear only during the midnight and nighttime schedule slots. Bird flocks appear only during sunrise, daytime and sunset. It randomly chooses a shooting-star direction and a bird-flock flight pattern. Birds are composited over the shooting stars and background, while snow is drawn in front of both.
 
 ## Background schedule (GMT/UTC)
 

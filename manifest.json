@@ -1,7 +1,7 @@
 {
   "id": "christmas-tracker",
   "name": "Christmas Tracker",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "author": "Jake",
   "description": "Show a snowy winter landscape with animated snowfall, shooting stars and distant bird flocks on an LED matrix.",
   "entry_point": "manager.py",
@@ -12,6 +12,12 @@
   "config_schema": "config_schema.json",
   "compatible_versions": [">=2.0.0"],
   "versions": [
+    {
+      "version": "1.9.0",
+      "released": "2026-12-15",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Show shooting stars only in midnight/nighttime scenes and bird flocks only in sunrise/daytime/sunset scenes."
+    },
     {
       "version": "1.8.1",
       "released": "2026-12-15",

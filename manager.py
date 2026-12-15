@@ -323,8 +323,21 @@ class ChristmasTrackerPlugin(BasePlugin):
             frame = Image.blend(previous_frames[self.frame_index],
                                 incoming_frames[self.frame_index], fade_progress)
 
-        star = self._update_shooting_star(now)
-        birds = self._update_birds(now)
+        if self.background_name in ("midnight", "nighttime"):
+            star = self._update_shooting_star(now)
+        else:
+            # End an in-progress pass at the scene boundary and wait before
+            # starting another when a night slot returns.
+            self.star_variant_index = -1
+            self.next_star_at = now + self.rng.uniform(5.0, 18.0)
+            star = None
+
+        if self.background_name in ("sunrise", "daytime", "sunset"):
+            birds = self._update_birds(now)
+        else:
+            self.bird_variant_index = -1
+            self.next_birds_at = now + self.rng.uniform(12.0, 30.0)
+            birds = None
         if star is not None or birds is not None:
             # Compose only while a decorative overlay is visible. This keeps the established
             # fast RGB path untouched for normal snowfall frames.
