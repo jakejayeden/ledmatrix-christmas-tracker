@@ -25,8 +25,11 @@ class ChristmasTrackerPlugin(BasePlugin):
     }
     SNOW_FILE = "snow_particles_256x32_loop.gif"
     STAR_FILE = "shooting_stars_256x32.gif"
+    BIRDS_FILE = "distant_bird_flocks_256x32.gif"
     STAR_VARIANT_COUNT = 4
     STAR_FRAMES_PER_VARIANT = 12
+    BIRD_VARIANT_COUNT = 4
+    BIRD_FRAMES_PER_VARIANT = 24
     CHRISTMAS_DATE_GMT = date(2026, 12, 25)
 
     def __init__(self, plugin_id, config, display_manager, cache_manager, plugin_manager):
@@ -46,6 +49,12 @@ class ChristmasTrackerPlugin(BasePlugin):
         self.last_star_frame_time = time.monotonic()
         self.rng = random.Random()
         self.next_star_at = time.monotonic() + self.rng.uniform(5.0, 18.0)
+        self.bird_variants: List[List[Image.Image]] = []
+        self.bird_frame_delay = 1.0 / 12.0
+        self.bird_variant_index = -1
+        self.bird_frame_index = 0
+        self.last_bird_frame_time = time.monotonic()
+        self.next_birds_at = time.monotonic() + self.rng.uniform(12.0, 30.0)
         self.frame_index = 0
         self.last_frame_time = time.monotonic()
         self.background_name = ""
@@ -135,6 +144,33 @@ class ChristmasTrackerPlugin(BasePlugin):
         except Exception:
             self.logger.exception("Unable to load optional shooting-star animation from %s", star_path)
 
+        # Like the stars, the flock layer is optional and must not affect the
+        # normal background/snow renderer if its asset cannot be loaded.
+        birds_path = self.assets_dir / self.BIRDS_FILE
+        try:
+            with Image.open(birds_path) as animation:
+                bird_frames = []
+                bird_delays = []
+                for frame in ImageSequence.Iterator(animation):
+                    overlay = frame.convert("RGBA")
+                    if overlay.size != target_size:
+                        overlay = overlay.resize(target_size, Image.Resampling.NEAREST)
+                    bird_frames.append(overlay)
+                    bird_delays.append(max(20, int(frame.info.get("duration", 83))) / 1000.0)
+            expected = self.BIRD_VARIANT_COUNT * self.BIRD_FRAMES_PER_VARIANT
+            if len(bird_frames) >= expected:
+                self.bird_variants = [
+                    bird_frames[i:i + self.BIRD_FRAMES_PER_VARIANT]
+                    for i in range(0, expected, self.BIRD_FRAMES_PER_VARIANT)
+                ]
+                self.bird_frame_delay = sum(bird_delays[:expected]) / expected
+            else:
+                self.logger.warning("Bird-flock GIF has %s frames; expected at least %s",
+                                    len(bird_frames), expected)
+        except Exception:
+            self.logger.exception("Unable to load optional distant bird-flock animation from %s",
+                                  birds_path)
+
         try:
             self.frames_by_background = {
                 name: [Image.alpha_composite(background, snow).convert("RGB")
@@ -151,6 +187,8 @@ class ChristmasTrackerPlugin(BasePlugin):
             )
             if self.star_variants:
                 self.logger.info("Loaded %s shooting-star directions", len(self.star_variants))
+            if self.bird_variants:
+                self.logger.info("Loaded %s distant bird-flock patterns", len(self.bird_variants))
         except Exception:
             self.logger.exception("Unable to prepare Christmas Tracker frames")
             self.frames_by_background = {}
@@ -286,15 +324,20 @@ class ChristmasTrackerPlugin(BasePlugin):
                                 incoming_frames[self.frame_index], fade_progress)
 
         star = self._update_shooting_star(now)
-        if star is not None:
-            # Compose only while the star is visible. This keeps the established
+        birds = self._update_birds(now)
+        if star is not None or birds is not None:
+            # Compose only while a decorative overlay is visible. This keeps the established
             # fast RGB path untouched for normal snowfall frames.
             if previous_background == incoming_background or fade_progress >= 1.0:
                 background = self.backgrounds[incoming_background]
             else:
                 background = Image.blend(self.backgrounds[previous_background],
                                          self.backgrounds[incoming_background], fade_progress)
-            scene = Image.alpha_composite(background, star)
+            scene = background
+            if star is not None:
+                scene = Image.alpha_composite(scene, star)
+            if birds is not None:
+                scene = Image.alpha_composite(scene, birds)
             scene = Image.alpha_composite(scene, self.snow_frames[self.frame_index])
             frame = self._draw_countdown(scene, self.countdown_label)
 
@@ -323,6 +366,29 @@ class ChristmasTrackerPlugin(BasePlugin):
             self.next_star_at = now + self.rng.uniform(8.0, 28.0)
             return None
         return variant[self.star_frame_index]
+
+    def _update_birds(self, now: float) -> Optional[Image.Image]:
+        """Play an occasional randomly chosen distant flock pass."""
+        if not self.bird_variants:
+            return None
+        if self.bird_variant_index < 0:
+            if now < self.next_birds_at:
+                return None
+            self.bird_variant_index = self.rng.randrange(len(self.bird_variants))
+            self.bird_frame_index = 0
+            self.last_bird_frame_time = now
+
+        variant = self.bird_variants[self.bird_variant_index]
+        elapsed = now - self.last_bird_frame_time
+        if elapsed >= self.bird_frame_delay:
+            steps = int(elapsed / self.bird_frame_delay)
+            self.bird_frame_index += steps
+            self.last_bird_frame_time += steps * self.bird_frame_delay
+        if self.bird_frame_index >= len(variant):
+            self.bird_variant_index = -1
+            self.next_birds_at = now + self.rng.uniform(30.0, 75.0)
+            return None
+        return variant[self.bird_frame_index]
 
     def validate_config(self) -> bool:
         if not super().validate_config():
@@ -355,5 +421,5 @@ class ChristmasTrackerPlugin(BasePlugin):
         self.backgrounds.clear()
         self.snow_frames.clear()
         self.star_variants.clear()
+        self.bird_variants.clear()
         super().cleanup()
-

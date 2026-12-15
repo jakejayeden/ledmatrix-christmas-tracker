@@ -1,6 +1,6 @@
 # Christmas Tracker
 
-A third-party [LEDMatrix](https://github.com/ChuckBuilds/LEDMatrix) plugin for a 256 x 32 RGB matrix. It composites a time-selected winter panorama with occasional shooting stars and transparent falling snow.
+A third-party [LEDMatrix](https://github.com/ChuckBuilds/LEDMatrix) plugin for a 256 x 32 RGB matrix. It composites a time-selected winter panorama with occasional distant bird flocks and shooting stars, with transparent falling snow in the foreground.
 
 ## Package assets
 
@@ -13,8 +13,9 @@ Place these files in `assets/`:
 - `sunset.webp` - the sunset scene
 - `snow_particles_256x32_loop.gif` - transparent snowfall animation
 - `shooting_stars_256x32.gif` - transparent animation containing four directional shooting-star passes
+- `distant_bird_flocks_256x32.gif` - transparent animation containing four distant flock passes with different flight angles and formations, restricted to the top half of the panel
 
-The plugin resizes the backgrounds and animation frames to the connected matrix dimensions with nearest-neighbour scaling. It randomly chooses a shooting-star direction every so often and composites it over the background, then draws the snow above it.
+The plugin resizes the backgrounds and animation frames to the connected matrix dimensions with nearest-neighbour scaling. It randomly chooses a shooting-star direction and a bird-flock flight pattern. Birds are composited over the shooting stars and background, while snow is drawn in front of both.
 
 ## Background schedule (GMT/UTC)
 
