@@ -1,17 +1,23 @@
 {
   "id": "christmas-tracker",
   "name": "Christmas Tracker",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "author": "Jake",
-  "description": "Show a snowy winter landscape with seamless animated snowfall on an LED matrix.",
+  "description": "Show a snowy winter landscape with animated snowfall and occasional shooting stars on an LED matrix.",
   "entry_point": "manager.py",
   "class_name": "ChristmasTrackerPlugin",
   "category": "display",
-  "tags": ["christmas", "winter", "snow", "image", "animation"],
+  "tags": ["christmas", "winter", "snow", "shooting-star", "image", "animation"],
   "display_modes": ["christmas_tracker"],
   "config_schema": "config_schema.json",
   "compatible_versions": [">=2.0.0"],
   "versions": [
+    {
+      "version": "1.7.0",
+      "released": "2026-12-15",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Add occasional random shooting stars in four directions beneath the snow layer."
+    },
     {
       "version": "1.6.1",
       "released": "2026-12-13",

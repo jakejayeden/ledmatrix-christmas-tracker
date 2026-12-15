@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import time
+import random
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from PIL import Image, ImageDraw, ImageFont, ImageSequence
 from src.plugin_system.base_plugin import BasePlugin
@@ -23,6 +24,9 @@ class ChristmasTrackerPlugin(BasePlugin):
         "sunset": "sunset.webp",
     }
     SNOW_FILE = "snow_particles_256x32_loop.gif"
+    STAR_FILE = "shooting_stars_256x32.gif"
+    STAR_VARIANT_COUNT = 4
+    STAR_FRAMES_PER_VARIANT = 12
     CHRISTMAS_DATE_GMT = date(2026, 12, 25)
 
     def __init__(self, plugin_id, config, display_manager, cache_manager, plugin_manager):
@@ -33,6 +37,15 @@ class ChristmasTrackerPlugin(BasePlugin):
         self.frames_by_background: Dict[str, List[Image.Image]] = {}
         self.display_frames_by_background: Dict[str, List[Image.Image]] = {}
         self.frame_delays: List[float] = []
+        self.backgrounds: Dict[str, Image.Image] = {}
+        self.snow_frames: List[Image.Image] = []
+        self.star_variants: List[List[Image.Image]] = []
+        self.star_frame_delay = 1.0 / 12.0
+        self.star_variant_index = -1
+        self.star_frame_index = 0
+        self.last_star_frame_time = time.monotonic()
+        self.rng = random.Random()
+        self.next_star_at = time.monotonic() + self.rng.uniform(5.0, 18.0)
         self.frame_index = 0
         self.last_frame_time = time.monotonic()
         self.background_name = ""
@@ -63,6 +76,8 @@ class ChristmasTrackerPlugin(BasePlugin):
             self.logger.error("No Christmas Tracker background images could be loaded")
             return
 
+        self.backgrounds = backgrounds
+
         if "nighttime" not in backgrounds:
             fallback = next(iter(backgrounds.values()))
             self.logger.warning("Nighttime background unavailable; using a loaded scene as fallback")
@@ -92,6 +107,34 @@ class ChristmasTrackerPlugin(BasePlugin):
             snow_frames = [Image.new("RGBA", target_size, (0, 0, 0, 0))]
             delays = [1.0]
 
+        self.snow_frames = snow_frames
+
+        # Shooting stars are decorative and optional: a missing or malformed GIF
+        # must never prevent the background and snowfall from rendering.
+        star_path = self.assets_dir / self.STAR_FILE
+        try:
+            with Image.open(star_path) as animation:
+                star_frames = []
+                star_delays = []
+                for frame in ImageSequence.Iterator(animation):
+                    overlay = frame.convert("RGBA")
+                    if overlay.size != target_size:
+                        overlay = overlay.resize(target_size, Image.Resampling.NEAREST)
+                    star_frames.append(overlay)
+                    star_delays.append(max(20, int(frame.info.get("duration", 83))) / 1000.0)
+            expected = self.STAR_VARIANT_COUNT * self.STAR_FRAMES_PER_VARIANT
+            if len(star_frames) >= expected:
+                self.star_variants = [
+                    star_frames[i:i + self.STAR_FRAMES_PER_VARIANT]
+                    for i in range(0, expected, self.STAR_FRAMES_PER_VARIANT)
+                ]
+                self.star_frame_delay = sum(star_delays[:expected]) / expected
+            else:
+                self.logger.warning("Shooting-star GIF has %s frames; expected at least %s",
+                                    len(star_frames), expected)
+        except Exception:
+            self.logger.exception("Unable to load optional shooting-star animation from %s", star_path)
+
         try:
             self.frames_by_background = {
                 name: [Image.alpha_composite(background, snow).convert("RGB")
@@ -106,6 +149,8 @@ class ChristmasTrackerPlugin(BasePlugin):
                 "Loaded %s backgrounds at %sx%s with %s snow frames",
                 len(backgrounds), *target_size, len(snow_frames)
             )
+            if self.star_variants:
+                self.logger.info("Loaded %s shooting-star directions", len(self.star_variants))
         except Exception:
             self.logger.exception("Unable to prepare Christmas Tracker frames")
             self.frames_by_background = {}
@@ -240,8 +285,44 @@ class ChristmasTrackerPlugin(BasePlugin):
             frame = Image.blend(previous_frames[self.frame_index],
                                 incoming_frames[self.frame_index], fade_progress)
 
+        star = self._update_shooting_star(now)
+        if star is not None:
+            # Compose only while the star is visible. This keeps the established
+            # fast RGB path untouched for normal snowfall frames.
+            if previous_background == incoming_background or fade_progress >= 1.0:
+                background = self.backgrounds[incoming_background]
+            else:
+                background = Image.blend(self.backgrounds[previous_background],
+                                         self.backgrounds[incoming_background], fade_progress)
+            scene = Image.alpha_composite(background, star)
+            scene = Image.alpha_composite(scene, self.snow_frames[self.frame_index])
+            frame = self._draw_countdown(scene, self.countdown_label)
+
         self.display_manager.image.paste(frame, (0, 0))
         self.display_manager.update_display()
+
+    def _update_shooting_star(self, now: float) -> Optional[Image.Image]:
+        """Occasionally play one random directional pass beneath the snow."""
+        if not self.star_variants:
+            return None
+        if self.star_variant_index < 0:
+            if now < self.next_star_at:
+                return None
+            self.star_variant_index = self.rng.randrange(len(self.star_variants))
+            self.star_frame_index = 0
+            self.last_star_frame_time = now
+
+        variant = self.star_variants[self.star_variant_index]
+        elapsed = now - self.last_star_frame_time
+        if elapsed >= self.star_frame_delay:
+            steps = int(elapsed / self.star_frame_delay)
+            self.star_frame_index += steps
+            self.last_star_frame_time += steps * self.star_frame_delay
+        if self.star_frame_index >= len(variant):
+            self.star_variant_index = -1
+            self.next_star_at = now + self.rng.uniform(8.0, 28.0)
+            return None
+        return variant[self.star_frame_index]
 
     def validate_config(self) -> bool:
         if not super().validate_config():
@@ -271,4 +352,8 @@ class ChristmasTrackerPlugin(BasePlugin):
         self.frames_by_background.clear()
         self.display_frames_by_background.clear()
         self.frame_delays.clear()
+        self.backgrounds.clear()
+        self.snow_frames.clear()
+        self.star_variants.clear()
         super().cleanup()
+
